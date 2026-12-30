@@ -86,21 +86,54 @@ EventBridge Scheduler launches one private Fargate job per campaign. Claim a uni
 
 Send structured, redacted stdout logs and metrics to CloudWatch. Correlate request IDs with sampled X-Ray traces. Before each sale run a synthetic checkout, verify backups and healthy targets in both zones, exercise SNS paging and check service quotas. Page on page p95 above 750 ms for two minutes, 5xx above 1%, DB connections above 80%, oldest mail above ten minutes or any DLQ entry. Track event-loop lag, lock waits, replication lag, pool wait and queue depth. Pause fan-out on DB pressure, roll back a bad deployment or drain unhealthy targets as appropriate.
 
-## Monthly planning estimate
+## Estimated monthly cost
 
-Assume us-east-1, 730 hours, four two-hour elevated windows including warm-up, on-demand compute, no credits and mostly North American image delivery. Rounded unit prices are planning inputs. Validate against the actual region, traffic mix and service quotas before purchasing capacity.
+**Budget about $1,090 for the first month in us-east-1.** Aurora and image delivery account for 65% of the estimate.
 
-| Item | Calculation or allowance | USD/month |
-|---|---|---:|
-| Aurora Standard | 2 × 730 × $0.29 + 320 GB × $0.10 + 150M I/Os × $0.20/M | 485 |
-| Fargate API | (2 × 730 + 8 × 4 × 2) task-hours × $0.05 | 76 |
-| ALB and NAT | Two NAT gateways ~$66, ALB ~$16, ~$28 for capacity units, addresses and processing | 110 |
-| CloudFront and S3 | 2,400 GB × $0.085 + 180 GB × $0.023 + ~$17 requests | 225 |
-| SES | 4 × 248,317 × $0.10 per thousand | 100 |
-| Other | $30 logs/traces, $25 WAF/DNS, $20 workers/SQS/DynamoDB, $19 backups, secrets and keys | 94 |
-| **Total** | **About $100 below the reported $1,190 baseline, subject to usage** | **1,090** |
+| Service | Monthly cost (USD) |
+|:---|---:|
+| Aurora PostgreSQL | 485.40 |
+| CloudFront and S3 | 225.14 |
+| Load balancer and networking | 110.00 |
+| SES email | 99.33 |
+| Fargate API | 76.20 |
+| CloudWatch and X-Ray | 30.00 |
+| WAF and Route 53 | 25.00 |
+| Campaign workers, SQS and DynamoDB | 20.00 |
+| Backups, Secrets Manager and KMS | 19.00 |
+| **Total** | **1,090.07** |
 
-Scaling down from ten tasks avoids roughly $289/month versus keeping ten running. The hot database pair stays provisioned to protect failover time. Each additional TB of image traffic costs about $85 at the assumed rate. Storage grows about $2.08/month at 18 GB relational and 12 GB image growth, excluding versions and backups. Track API egress, log ingestion and database I/O separately. A 10% variance can erase the projected savings. Excludes tax, support and temporary migration resources.
+The current $1,190 bill covers compute and EBS only. The new estimate also includes email, image delivery and operations. Compare both systems over the same billing categories before claiming savings.
+
+<details>
+<summary>Usage assumptions and calculations</summary>
+
+The model uses 730 hours, on-demand rates and four two-hour sales including warm-up. It assumes mostly North American image traffic and excludes credits, taxes, support and migration costs.
+
+| Cost driver | Monthly usage | Assumed rate (USD) | Cost (USD) |
+|:---|:---|---:|---:|
+| Aurora instances | 2 × 730 hours | 0.29/hour | 423.40 |
+| Aurora storage | 320 GB | 0.10/GB | 32.00 |
+| Aurora I/O | 150 million operations | 0.20/million | 30.00 |
+| CloudFront delivery | 2,400 GB | 0.085/GB | 204.00 |
+| S3 storage | 180 GB | 0.023/GB | 4.14 |
+| CDN and S3 requests | Monthly allowance | — | 17.00 |
+| NAT gateways | 2 gateways | 33.00/gateway | 66.00 |
+| Application Load Balancer | 1 balancer | 16.00/balancer | 16.00 |
+| ALB capacity, IPv4 and processing | Monthly allowance | — | 28.00 |
+| SES | 4 × 248,317 emails | 0.10/1,000 emails | 99.33 |
+| Fargate baseline | 2 tasks × 730 hours | 0.05/task-hour | 73.00 |
+| Fargate sale capacity | 8 tasks × 8 hours | 0.05/task-hour | 3.20 |
+
+The remaining $94 covers the last four rows of the service breakdown. Check these allowances, API egress, NAT traffic, database I/O and log volume against the first sale’s bill.
+
+</details>
+
+### What changes the bill
+
+- **Scaling** saves about $289 per month in API compute compared with running ten tasks continuously. Both database instances stay online for failover.
+- **Image traffic** adds $85 per additional 1,000 GB delivered.
+- **Storage growth** adds about $2.08 to the next monthly bill for 18 GB of database growth and 12 GB of new images, before backups and object versions.
 
 ## Migration from the supplied implementation
 
